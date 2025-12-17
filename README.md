@@ -1,105 +1,240 @@
-# CMT Data Science Interview Project – Machine Learning
+# CMT Speaker Classification
 
-Welcome to CMT! We're excited to have you here and look forward to working with you on this engaging project.
+Deep Learning based Speaker Classification using BiLSTM and MOIRAI Foundation Model
 
-This project will test your:
+## Overview
 
-* Understanding of Machine Learning
-* Programming proficiency
-* Feature extraction expertise
-* Handling of non-standard data
-* Ability to leverage existing open-source foundation models to extract embeddings for downstream tasks
-* Problem-solving skills for ambiguous and complex challenges
-* Working effectively under time constraints
+This project implements speaker classification from audio features using two approaches:
+1. **BiLSTM Classifier** - Traditional deep learning approach trained from scratch
+2. **MOIRAI Foundation Model** - Transfer learning using Salesforce's pre-trained time series transformer
 
-All of these technical skills are essential for day-to-day work at CMT.
+**Task:** Classify audio segments to identify which of 9 speakers is speaking based on LPC Cepstrum coefficients.
 
-Most importantly, this is an opportunity for us to get to know you and for you to understand how we work at CMT.
+## Results
 
-## Timeline
+| Metric | BiLSTM | MOIRAI |
+|--------|--------|--------|
+| Validation Accuracy | **100.00%** | 98.65% |
+| F1 Score (Macro) | **1.0000** | 0.9892 |
+| Trainable Parameters | ~640K | ~332K |
+| Epochs to Converge | 8 | 24 |
 
-* **2 days before**: Read through the project description and discuss any questions with Bill Bradley or other team members.
-* **1 day before**: Explore the data, create visualizations, and experiment with approaches. By this time, you should have loaded the data and developed a concrete plan for tackling the problem. Please reach out with any questions.
-* **Day of**: Submit your test set predictions and prepare your presentation. You'll present to the team and participate in several one-on-one interviews. 
+### Validation Results - BiLSTM Model
+![BiLSTM Results](assets/bilstm_validation_analysis.png) 
 
-## Project Description
+### Validation Results - MOIRAI Model  
+![MOIRAI Results](assets/moirai_validation_analysis.png)
 
-The training data (`train.txt`) is a time series dataset structured in a non-standard format.
+## Dataset
 
-The dataset contains 370 utterances of a vowel by 9 male speakers, corresponding to labels 0-8. Note that every speaker speaks the exact same vowel. The data is divided into blocks separated by `\n\n`. Each block contains a variable number of rows (representing time points) and exactly 12 columns. To simplify the project given the one-day timeframe, we have transformed the original audio signal into 12 [LPC Cepstrum coefficients](cepstral_analysis.pdf), which is a standard practice in speech recognition for achieving high performance.
+- **Training blocks:** 370 (split 80/20 for train/validation)
+- **Test blocks:** 270
+- **Classes:** 9 speakers (labeled 0-8)
+- **Features:** 12 LPC Cepstrum coefficients per timestep
+- **Temporal Resolution:** 0.1 second per timestep
+- **Sequence Length:** Variable (7-29 timesteps)
 
-In summary, the training data contains 370 blocks. At each time point (row), there is a 12-dimensional vector (columns) corresponding to the LPC Cepstrum coefficients we calculated. Each block represents one of nine different speakers speaking the same vowel.
+### Class Distribution
+The dataset has class imbalance:
+- Speaker 2: 88 blocks (23.8%) - Dominant class
+- Speaker 5: 24 blocks (6.5%) - Minority class
+- Imbalance ratio: 3.67:1
 
-The blocks can vary from 7-29 time points, corresponding to 0.7s - 2.9 seconds of audio.
+![Class Distribution](assets/class_distribution.png)
 
-Additionally, you will find `test.txt`, which is the test dataset in the same format as `train.txt`.
+### LPC Feature Statistics
+- First LPC coefficient has the highest magnitude and variance (most discriminative)
+- All coefficient means are within [-1, 1] range - no normalization needed
 
-You will also find `train_block_labels.txt`, which indicates which label corresponds to which block.
+![LPC Statistics](assets/lpc_statistics.png)
 
-For example, the first number in `train_block_labels.txt` is 31, meaning that the first 31 blocks correspond to label 0. The second number is 35, meaning that the next 35 blocks correspond to label 1.
+## Model Architectures
 
-## Modeling Approaches
-
-We expect you to build models using the following **approaches**:
-
-1. **Foundation Model Embeddings**: Leverage embeddings from existing open-source foundation models. For example, you could use [MOIRAI](https://huggingface.co/Salesforce/moirai-1.1-R-small), a time series foundation model, to extract embeddings and use them for downstream classification tasks.
-
-2. **Conventional Machine Learning (optional)**: If you have additional time or want to establish a baseline, you can explore traditional machine learning approaches such as classical algorithms (SVM, Random Forest, etc.) with feature engineering, or standard neural networks.
-
-**Important Note**: We care more about your thinking process, methodology, and approach than the final model performance. Focus on clearly explaining your reasoning, experimentation process, and insights gained from both approaches.
-
-## Deliverables
-
-### Test Set Predictions
-Email your test set predictions and code to Sandeep and Burak (sbadrinath@cmtelematics.com and berem@cmtelematics.com). We will evaluate your performance on the test set and discuss your thought process and methodology for solving the problem.
-
-Please submit your predictions on the test set in the following format:
+### Model 1: BiLSTM Classifier
 
 ```
-block_num,prediction
-0,3
-1,2
-2,3
-3,5
-4,0
-...
-268,8
-269,1
+Input (batch, seq_len, 12)
+        ↓
+Bidirectional LSTM
+(2 layers, 128 hidden → 256-dim)
+        ↓
+MLP Classifier (256 → 128 → 9)
+        ↓
+Output (9 speaker classes)
 ```
 
-That is make sure you have the headers:
+**Key Features:**
+- Bidirectional processing captures past & future context
+- `pack_padded_sequence` for efficient variable-length processing
+- Dropout (0.3) for regularization
+- Trained from scratch (~640K total parameters)
 
-1. `block_num`, which corresponds to the block on the test set,
-2. `prediction`, which is a number `0-8`.
+### Model 2: MOIRAI Foundation Model
 
-See `sample_submission.csv` for an example of the submission file.
+```
+Input (LPC coefficients)
+        ↓
+Input Projection (12 → 384)
+        ↓
+MOIRAI TransformerEncoder (pre-trained, frozen)
+        ↓
+Mean Pooling
+        ↓
+MLP Classifier (384 → 512 → 256 → 9)
+        ↓
+Output (9 speaker classes)
+```
 
-### Training and Feature Extraction Code in Python
+**Key Features:**
+- Uses Salesforce's MOIRAI-1.0-R-small (~13.8M parameters, frozen)
+- Transfer learning - only classifier head is trained (~332K parameters)
+- Pre-trained on 27 billion time series observations
 
-In addition to your predictions, please submit the Python code for **both modeling approaches**:
-- Conventional machine learning implementation
-- Foundation model embeddings implementation
+## Project Structure
 
-Include sufficient comments to understand your approach, methodology, and reasoning for each method.
+```
+cmt_speaker_classification/
+├── data/                           # Data files
+│   ├── train.txt
+│   ├── test.txt
+│   └── train_block_labels.txt
+├── src/
+│   ├── __init__.py
+│   ├── data_loader.py             # Data loading & preprocessing
+│   ├── visualization.py           # Visualization utilities
+│   └── models/
+│       ├── __init__.py
+│       ├── base_model.py          # Base Lightning module
+│       ├── conventional_ml.py     # BiLSTM/CNN/Statistical models
+│       └── foundation_model.py    # MOIRAI foundation model
+├── configs/
+│   ├── conventional_ml.yaml       # Config for BiLSTM
+│   └── foundation_model.yaml      # Config for MOIRAI
+├── outputs/                        # Generated results
+├── checkpoints/                    # Model checkpoints
+├── train.py                        # Training script
+├── evaluate_model.py               # Evaluation & prediction script
+├── visualize.py                    # Data visualization script
+└── requirements.txt                # Dependencies
+```
 
-### Grading
+## Installation
 
-While we will evaluate technical performance (based on the worst-performing speaker), **we prioritize your thinking process, methodology, and approach over final model performance**. 
+### Prerequisites
+- Python 3.11
+- CUDA-capable GPU (optional, for faster training)
 
-Key evaluation criteria include:
-- Quality of your reasoning and problem-solving approach
-- Insights gained from experimentation
-- Code quality and documentation
-- Presentation of results and findings
+### Setup
 
-Ensure that your models perform reasonably well across all speakers in your training set, but focus primarily on demonstrating clear, logical thinking and thorough experimentation.
+```bash
+# Clone the repository
+git clone https://github.com/YOUR_USERNAME/cmt-speaker-classification.git
+cd cmt-speaker-classification
 
-## Advice
+# Create virtual environment
+conda create -n cmt python=3.11
+conda activate cmt
 
-Time will pass quickly, so we recommend:
+# Install dependencies
+pip install -r requirements.txt
 
-* **Establish a feedback loop early**: Start with simple, naive features and a scoring metric so you can evaluate which changes improve performance. Innovation is proportional to the number of iterations you can complete.
-* **Visualize the data**: Plot the data to gain intuition about patterns and structure.
-* **Document your thinking**: Keep notes on your reasoning, experiments, and insights as you work through both approaches.
-* **Avoid overfitting**: Ensure your model generalizes well to unseen data.
-* **Stay focused**: We understand that one day is limited time. Focus on thinking through the problem in a principled, logical way rather than achieving perfection.
+# For MOIRAI model, install uni2ts
+pip install uni2ts
+```
+
+## Usage
+
+### 1. Visualize Data
+
+```bash
+python visualize.py
+```
+
+Generates data exploration plots in `outputs/` folder.
+
+### 2. Train Models
+
+**BiLSTM Model:**
+```bash
+python train.py --config configs/conventional_ml.yaml --name lstm_baseline
+```
+
+**MOIRAI Model:**
+```bash
+python train.py --config configs/foundation_model.yaml --name moirai_model
+```
+
+### 3. Evaluate & Generate Predictions
+
+```bash
+# For BiLSTM
+python evaluate_model.py \
+    --checkpoint "checkpoints/lstm_baseline/best-*.ckpt" \
+    --split both \
+    --output-dir outputs/lstm_eval
+
+# For MOIRAI
+python evaluate_model.py \
+    --checkpoint "checkpoints/moirai_model/best-*.ckpt" \
+    --split both \
+    --output-dir outputs/moirai_eval
+```
+
+**Output files:**
+- `validation_predictions_vs_labels.csv` - Predictions with ground truth
+- `validation_confusion_matrix.csv` - Confusion matrix
+- `validation_analysis.png` - Visual analysis plots
+- `test_predictions.csv` - Test set predictions
+
+## Training Configuration
+
+### BiLSTM
+- Optimizer: AdamW
+- Learning Rate: 0.001
+- Weight Decay: 0.0001
+- Loss: Cross-Entropy
+- Batch Size: 32
+- Early Stopping: Patience 15
+
+### MOIRAI
+- Optimizer: AdamW  
+- Learning Rate: 0.0005
+- Weight Decay: 0.0001
+- Loss: Cross-Entropy
+- Batch Size: 32
+- MOIRAI Encoder: Frozen
+
+### Regularization Techniques
+- Dropout (0.3)
+- Batch Normalization
+- Weight Decay (L2)
+- Early Stopping
+- Gradient Clipping
+
+## Tech Stack
+
+- **Python 3.11**
+- **PyTorch 2.3**
+- **PyTorch Lightning 2.x**
+- **uni2ts** (MOIRAI)
+- **Weights & Biases** (optional logging)
+
+## Key Insights
+
+1. **LPC features are highly discriminative** - Both models achieved excellent accuracy
+2. **Simple models can excel on small datasets** - BiLSTM outperformed the foundation model
+3. **Transfer learning works** - MOIRAI achieved 98.65% with minimal training
+
+## Recommendations
+
+- **Production:** Use BiLSTM - simpler, faster, perfect accuracy on this dataset
+- **New domains:** Consider MOIRAI - better generalization potential with transfer learning
+- **Further experiments:** Try Statistical Feature Extractor, 1D-CNN, or ensemble methods
+
+## Author
+
+Tanmay Asthana
+
+## License
+
+MIT License
