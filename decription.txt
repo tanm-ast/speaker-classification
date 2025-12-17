@@ -1,0 +1,72 @@
+"""
+CMT Data Science Interview Project - Project Structure
+
+Directory structure:
+cmt_speaker_classification/
+├── data/
+│   ├── train.txt
+│   ├── test.txt
+│   ├── train_block_labels.txt
+│   └── sample_submission.csv
+├── src/
+│   ├── __init__.py
+│   ├── data_loader.py
+│   ├── visualization.py
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── base_model.py
+│   │   ├── conventional_ml.py
+│   │   └── foundation_model.py
+│   ├── training/
+│   │   ├── __init__.py
+│   │   ├── trainer.py
+│   │   └── cross_validator.py
+│   └── utils/
+│       ├── __init__.py
+│       └── metrics.py
+├── configs/
+│   ├── conventional_ml.yaml
+│   └── foundation_model.yaml
+├── main.py
+├── train.py
+├── predict.py
+├── visualize.py
+└── requirements.txt
+
+Run this script to create the directory structure:
+"""
+
+import os
+
+def create_project_structure():
+    """Create the complete project directory structure"""
+    
+    base_dir = "cmt_speaker_classification"
+    
+    directories = [
+        f"{base_dir}/data",
+        f"{base_dir}/src/models",
+        f"{base_dir}/src/training",
+        f"{base_dir}/src/utils",
+        f"{base_dir}/configs",
+        f"{base_dir}/outputs",
+        f"{base_dir}/checkpoints",
+    ]
+    
+    for directory in directories:
+        os.makedirs(directory, exist_ok=True)
+        # Create __init__.py for Python packages
+        if 'src' in directory:
+            init_file = os.path.join(directory, '__init__.py')
+            if not os.path.exists(init_file):
+                open(init_file, 'w').close()
+    
+    print("✓ Project structure created successfully!")
+    print("\nNext steps:")
+    print("1. Place your data files in the 'data/' directory")
+    print("2. Install requirements: pip install -r requirements.txt")
+    print("3. Run visualization: python visualize.py")
+    print("4. Train models: python train.py --config configs/conventional_ml.yaml")
+
+if __name__ == "__main__":
+    create_project_structure()

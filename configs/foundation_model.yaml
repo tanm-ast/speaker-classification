@@ -1,0 +1,44 @@
+# Configuration for MOIRAI Foundation Model (MOIRAI-only version)
+seed: 42
+
+data:
+  train_path: "data/train.txt"
+  test_path: "data/test.txt"
+  labels_path: "data/train_block_labels.txt"
+  batch_size: 16  # Smaller batch for foundation models
+  num_workers: 0  # Set to 0 for Windows compatibility
+  val_split: 0.2
+  augment: true
+
+model:
+  type: "foundation"  # Options: foundation, hybrid
+  params:
+    num_classes: 9
+    learning_rate: 0.0005
+    weight_decay: 0.0001
+    
+    # MOIRAI params (no use_moirai flag - it's always MOIRAI now!)
+    moirai_size: "small"  # Options: small, base, large
+    freeze_foundation: true  # Freeze MOIRAI (transfer learning)
+    
+    # Classifier params (adjusted for 512-dim MOIRAI embeddings)
+    classifier_hidden_dims: [512, 256]  # Changed from [256, 128]
+    dropout: 0.3
+
+trainer:
+  max_epochs: 50  # Reduced from 100 (converges faster with pre-trained model)
+  accelerator: "gpu"
+  devices: 1
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 2  # Effective batch = 16 × 2 = 32
+  precision: "32"
+  enable_progress_bar: true
+  enable_model_summary: true
+
+# Callbacks
+early_stopping_patience: 10  # Reduced from 15 (faster convergence)
+checkpoint_dir: "checkpoints"
+
+# Logging
+use_wandb: true
+wandb_project: "cmt-speaker-classification"

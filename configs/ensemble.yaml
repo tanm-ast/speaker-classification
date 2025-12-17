@@ -1,0 +1,41 @@
+# Configuration for Ensemble Model (combines multiple feature extractors)
+seed: 42
+
+data:
+  train_path: "data/train.txt"
+  test_path: "data/test.txt"
+  labels_path: "data/train_block_labels.txt"
+  batch_size: 32
+  num_workers: 4
+  val_split: 0.2
+  augment: true
+
+model:
+  type: "ensemble"
+  params:
+    num_classes: 9
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    
+    # Feature extractor params
+    hidden_dim: 64  # For LSTM/CNN
+    
+    # Classifier params (needs to be larger for combined features)
+    mlp_hidden_dims: [512, 256, 128]
+    dropout: 0.3
+
+trainer:
+  max_epochs: 100
+  accelerator: "auto"
+  devices: 1
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  precision: 32
+
+# Callbacks
+early_stopping_patience: 15
+checkpoint_dir: "checkpoints"
+
+# Logging
+use_wandb: true
+wandb_project: "cmt-speaker-classification"

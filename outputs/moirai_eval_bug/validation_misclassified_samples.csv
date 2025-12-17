@@ -1,0 +1,4 @@
+sample_idx,true_label,predicted_label,correct,confidence
+37,3,2,False,0.7425559163093567
+59,7,4,False,0.38261547684669495
+67,7,4,False,0.4388396739959717

@@ -1,0 +1,50 @@
+# Configuration for Conventional ML approach
+seed: 42
+
+data:
+  train_path: "data/train.txt"
+  test_path: "data/test.txt"
+  labels_path: "data/train_block_labels.txt"
+  batch_size: 32
+  num_workers: 4
+  val_split: 0.2
+  augment: true
+
+model:
+  type: "conventional_ml"  # Options: conventional_ml, ensemble
+  params:
+    # Feature extractor type: statistical, lstm, cnn
+    feature_extractor_type: "lstm"
+    num_classes: 9
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    
+    # LSTM feature extractor params (if using lstm)
+    hidden_dim: 128
+    num_lstm_layers: 2
+    bidirectional: true
+    
+    # CNN feature extractor params (if using cnn)
+    # conv_channels: [32, 64, 128]
+    
+    # Classifier params
+    mlp_hidden_dims: [256, 128]
+    dropout: 0.3
+
+trainer:
+  max_epochs: 100
+  accelerator: "cpu"  # Set to CPU for machines without GPU
+  devices: 1
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  precision: "32"  # Changed from 32 to "32" for PyTorch Lightning 2.x
+  enable_progress_bar: true
+  enable_model_summary: true
+
+# Callbacks
+early_stopping_patience: 15
+checkpoint_dir: "checkpoints"
+
+# Logging
+use_wandb: true
+wandb_project: "cmt-speaker-classification"
