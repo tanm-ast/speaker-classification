@@ -1,4 +1,4 @@
-# CMT Speaker Classification
+# Speaker Classification
 
 Deep Learning based Speaker Classification using BiLSTM and MOIRAI Foundation Model
 
